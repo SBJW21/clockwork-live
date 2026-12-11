@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Clockwork Live | Coming soon</title>
+<meta name="description" content="Clockwork Live is a collaborative partner for technical design, project management and live production. Our new site is on the way." />
+<meta name="robots" content="noindex" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<style>
+  :root {
+    --bg: #04060a;
+    --green: #3fb877;
+    --green-2: #7be0a6;
+    --text: #e9f3ee;
+    --dim: rgba(233,243,238,0.62);
+    --faint: rgba(233,243,238,0.34);
+    --line: rgba(123,224,166,0.28);
+    --amber: #ffb100;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+  body { font-family: var(--mono); font-size: 12px; line-height: 1.5; overflow: hidden; -webkit-font-smoothing: antialiased; }
+
+  /* ---------- Background: the ASCII video, tinted to phosphor green ---------- */
+  .bg { position: fixed; inset: 0; background: #000; overflow: hidden; }
+  .bg video { display: block; width: 100%; height: 100%; object-fit: cover;
+    filter: grayscale(1) contrast(1.25) brightness(0.8); transform: scale(1.04); transition: transform 0.4s ease-out; }
+  .bg .tint { position: absolute; inset: 0; background: var(--green); mix-blend-mode: multiply; }
+  .bg .vig { position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse at 50% 45%, rgba(4,6,10,0) 20%, rgba(4,6,10,0.78) 100%),
+      linear-gradient(90deg, rgba(4,6,10,0.88) 0%, rgba(4,6,10,0.45) 38%, rgba(4,6,10,0) 62%),
+      linear-gradient(0deg, rgba(4,6,10,0.85) 0%, rgba(4,6,10,0) 36%); }
+  .scan { position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,0.22) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; opacity: 0.55; }
+  .grid { position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: 0.5;
+    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 96px 96px; background-position: 48px 48px;
+    -webkit-mask-image: radial-gradient(ellipse at 60% 50%, #000 0%, transparent 70%); mask-image: radial-gradient(ellipse at 60% 50%, #000 0%, transparent 70%); }
+
+  /* ---------- HUD frame ---------- */
+  .hud { position: fixed; inset: 0; z-index: 5; display: grid; grid-template-rows: auto 1fr auto; padding: 22px 28px; pointer-events: none; }
+  .hud a, .hud button { pointer-events: auto; }
+  .corner { position: fixed; width: 22px; height: 22px; border-color: var(--green-2); border-style: solid; opacity: 0.8; z-index: 6; }
+  .corner.tl { top: 12px; left: 12px; border-width: 1px 0 0 1px; }
+  .corner.tr { top: 12px; right: 12px; border-width: 1px 1px 0 0; }
+  .corner.bl { bottom: 12px; left: 12px; border-width: 0 0 1px 1px; }
+  .corner.br { bottom: 12px; right: 12px; border-width: 0 1px 1px 0; }
+
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+  .brand { display: flex; align-items: center; gap: 12px; font-family: "Montserrat", sans-serif; font-weight: 700; font-size: 15px; letter-spacing: 0.04em; color: #fff; }
+  .brand img { height: 30px; width: auto; display: block; }
+  .brand small { font-weight: 500; opacity: 0.8; font-size: 12px; letter-spacing: 0.08em; }
+  .readouts { display: flex; gap: 26px; text-align: right; color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; font-size: 10.5px; }
+  .readouts b { display: block; color: var(--green-2); font-size: 15px; font-weight: 700; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); margin-right: 8px; animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.25; } }
+
+  /* side ruler */
+  .ruler { position: fixed; left: 12px; top: 90px; bottom: 90px; width: 14px; z-index: 6; pointer-events: none;
+    background: repeating-linear-gradient(180deg, var(--green-2) 0 1px, transparent 1px 12px);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent); opacity: 0.55; }
+
+  /* ---------- Centre copy ---------- */
+  .mid { display: flex; align-items: center; min-height: 0; }
+  .copy { max-width: 760px; padding-left: 28px; }
+  .tag { display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid var(--line); color: var(--green-2); text-transform: uppercase; letter-spacing: 0.16em; font-size: 10.5px; background: rgba(4,6,10,0.5); backdrop-filter: blur(4px); }
+  .tag .blink { width: 6px; height: 6px; background: var(--amber); animation: pulse 1s steps(2) infinite; }
+  h1 { font-weight: 800; font-size: clamp(34px, 6.2vw, 84px); line-height: 1.02; letter-spacing: -0.03em; margin: 22px 0 18px; text-shadow: 0 0 40px rgba(4,6,10,0.8); }
+  h1 .acc { color: var(--green-2); text-shadow: 0 0 28px rgba(63,184,119,0.55); }
+  h1 .cursor { display: inline-block; width: 0.5ch; height: 0.9em; background: var(--green-2); vertical-align: -0.08em; margin-left: 4px; animation: pulse 0.9s steps(2) infinite; }
+  .lead { max-width: 560px; color: var(--dim); font-size: 14px; line-height: 1.65; margin: 0 0 26px; font-family: "Montserrat", sans-serif; font-weight: 500; }
+  .cta { display: inline-flex; align-items: center; gap: 14px; padding: 14px 18px; border: 1px solid var(--green-2); color: #03150c; background: var(--green-2); font-weight: 700; letter-spacing: 0.06em; text-decoration: none; text-transform: uppercase; font-size: 12px; transition: box-shadow 0.2s, transform 0.2s; }
+  .cta:hover { box-shadow: 0 0 0 4px rgba(123,224,166,0.25), 0 0 36px rgba(63,184,119,0.5); transform: translateY(-1px); }
+  .cta::after { content: "→"; }
+  .cta-note { display: block; margin-top: 12px; color: var(--faint); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; }
+
+  /* ---------- Bottom row ---------- */
+  .bottom { display: grid; grid-template-columns: minmax(300px, 520px) 1fr auto; gap: 28px; align-items: end; }
+  .panel { border: 1px solid var(--line); background: rgba(4,6,10,0.62); backdrop-filter: blur(6px); }
+  .panel h2 { margin: 0; padding: 8px 12px; font-size: 10.5px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.16em; color: var(--green-2); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+  .panel h2 span { color: var(--faint); }
+  .cues { list-style: none; margin: 0; padding: 0; }
+  .cues li { display: grid; grid-template-columns: 62px 1fr 64px; gap: 8px; padding: 8px 12px; border-bottom: 1px solid rgba(123,224,166,0.1); align-items: center; position: relative; color: var(--dim); transition: background 0.2s, color 0.2s; }
+  .cues li:last-child { border-bottom: 0; }
+  .cues li .n { color: var(--faint); letter-spacing: 0.08em; }
+  .cues li .st { text-align: right; font-size: 10px; letter-spacing: 0.16em; color: var(--faint); }
+  .cues li.go { background: rgba(63,184,119,0.16); color: #fff; }
+  .cues li.go .n { color: var(--green-2); }
+  .cues li.go .st { color: #03150c; background: var(--green-2); padding: 1px 0; font-weight: 700; }
+  .cues li.go::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--green-2); box-shadow: 0 0 12px var(--green); }
+
+  .log { height: 126px; overflow: hidden; align-self: end; max-width: 460px; }
+  .log-body { padding: 8px 12px; color: var(--faint); font-size: 10.5px; line-height: 1.65; display: flex; flex-direction: column; justify-content: flex-end; height: calc(100% - 31px); overflow: hidden; }
+  .log-body div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log-body div:last-child { color: var(--green-2); }
+  .log-body .ok { color: var(--green); }
+
+  .meters { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .bars { display: flex; gap: 3px; height: 62px; align-items: flex-end; }
+  .bars i { width: 6px; height: 100%; background: linear-gradient(0deg, var(--green) 0 62%, var(--amber) 62% 84%, #ff5a1f 84%); transform-origin: bottom; transform: scaleY(0.1); transition: transform 0.12s linear; opacity: 0.9;
+    -webkit-mask-image: repeating-linear-gradient(0deg, #000 0 4px, transparent 4px 6px); mask-image: repeating-linear-gradient(0deg, #000 0 4px, transparent 4px 6px); }
+  .meters span { color: var(--faint); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; }
+  .foot { color: var(--faint); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; text-align: right; }
+
+  /* cursor crosshair */
+  .xh { position: fixed; z-index: 7; pointer-events: none; left: 0; top: 0; opacity: 0; transition: opacity 0.3s; }
+  .xh.on { opacity: 1; }
+  .xh .h, .xh .v { position: fixed; background: var(--line); }
+  .xh .h { left: 0; right: 0; height: 1px; }
+  .xh .v { top: 0; bottom: 0; width: 1px; }
+  .xh .lab { position: fixed; padding: 3px 7px; border: 1px solid var(--line); background: rgba(4,6,10,0.78); color: var(--green-2); font-size: 10px; letter-spacing: 0.1em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 900px) {
+    body { overflow-y: auto; }
+    .hud { position: relative; min-height: 100vh; min-height: 100dvh; padding: 18px 18px 26px; gap: 26px; pointer-events: auto; }
+    .readouts .hide-m, .ruler, .log, .meters, .xh { display: none; }
+    .copy { padding-left: 4px; }
+    .mid { padding-top: 12px; }
+    .bottom { grid-template-columns: 1fr; gap: 18px; }
+    .foot { text-align: left; }
+    .corner { display: none; }
+    .bg, .scan, .grid { position: fixed; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dot, .tag .blink, h1 .cursor { animation: none; }
+    .bg video { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <!-- AsciiArt, ported from the 21st.dev component (aafs bg): one looping <video> that fills its parent -->
+  <div class="bg" aria-hidden="true">
+    <video id="ascii"
+      src="https://assets.21st.dev/ascii-recipes/videos/user_3ARy7yb1VpikaDCTfsedjdlSvvR/fc715a62-0cf1-417f-be6a-cf785dc5a5bb.mp4"
+      poster="https://assets.21st.dev/ascii-recipes/thumbnails/user_3ARy7yb1VpikaDCTfsedjdlSvvR/4516b6d4-8bcf-4e06-8fc2-29a92c68dbd6.webp"
+      autoplay loop muted playsinline aria-label="aafs bg: animated ASCII art"></video>
+    <div class="tint"></div>
+    <div class="vig"></div>
+  </div>
+  <div class="grid"></div>
+  <div class="scan"></div>
+  <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+  <div class="ruler"></div>
+
+  <div class="xh" id="xh" aria-hidden="true"><i class="h" id="xh-h"></i><i class="v" id="xh-v"></i><span class="lab" id="xh-l"></span></div>
+
+  <main class="hud">
+    <header class="top">
+      <div class="brand"><img src="../assets/logo-mark.png" alt="" width="26" height="30" /><span>CLOCKWORK <small>LIVE</small></span></div>
+      <div class="readouts">
+        <div class="hide-m">Sys<b><span class="dot"></span>Online</b></div>
+        <div class="hide-m">Sydney<b id="clock">--:--:--</b></div>
+        <div>Timecode<b id="tc">00:00:00:00</b></div>
+      </div>
+    </header>
+
+    <section class="mid">
+      <div class="copy">
+        <span class="tag"><i class="blink"></i>New site coming soon</span>
+        <h1 id="h1" aria-label="From an empty hall to a full house.">From an empty hall <span class="acc">to a full house.</span></h1>
+        <p class="lead">Clockwork Live is a collaborative partner for technical design, project management and live production.</p>
+        <a class="cta" href="mailto:hello@clockworklive.com">hello@clockworklive.com</a>
+        <span class="cta-note">Got a date locked in? Tell us.</span>
+      </div>
+    </section>
+
+    <footer class="bottom">
+      <div class="panel">
+        <h2>Cue stack <span>Run sheet</span></h2>
+        <ul class="cues" id="cues">
+          <li><span class="n">CUE 01</span><span>Design</span><span class="st">STBY</span></li>
+          <li><span class="n">CUE 02</span><span>Creative Technology</span><span class="st">STBY</span></li>
+          <li><span class="n">CUE 03</span><span>Event Technical Production</span><span class="st">STBY</span></li>
+          <li><span class="n">CUE 04</span><span>Equipment &amp; Crew Hire</span><span class="st">STBY</span></li>
+        </ul>
+      </div>
+      <div class="panel log" aria-hidden="true">
+        <h2>Show log <span>Decorative</span></h2>
+        <div class="log-body" id="log"></div>
+      </div>
+      <div class="meters" aria-hidden="true">
+        <div class="bars" id="bars"></div>
+        <span>Main L / R</span>
+        <div class="foot">&copy; 2026 Clockwork Live</div>
+      </div>
+    </footer>
+  </main>
+
+<script>
+(function () {
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (id) { return document.getElementById(id); };
+  var pad = function (n, l) { n = String(n); while (n.length < (l || 2)) n = '0' + n; return n; };
+
+  /* video: keep it playing, but respect reduced motion */
+  var v = $('ascii');
+  if (reduce) { v.removeAttribute('autoplay'); v.pause(); } else { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+
+  /* Sydney clock + running timecode (30fps) */
+  var fmt;
+  try { fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Australia/Sydney', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }); } catch (e) { fmt = null; }
+  var t0 = performance.now();
+  function tick() {
+    var now = new Date();
+    $('clock').textContent = fmt ? fmt.format(now) : now.toTimeString().slice(0, 8);
+    var ms = performance.now() - t0, s = Math.floor(ms / 1000);
+    $('tc').textContent = pad(Math.floor(s / 3600)) + ':' + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60) + ':' + pad(Math.floor((ms % 1000) / 1000 * 30));
+    if (!reduce) requestAnimationFrame(tick);
+  }
+  tick(); if (reduce) setInterval(tick, 1000);
+
+  /* headline decode */
+  if (!reduce) {
+    var h = $('h1'), full = [], glyphs = '01<>/\\[]{}#$%&*+=-_', i, nodes = [];
+    (function walk(n) { n.childNodes.forEach(function (c) {
+      if (c.nodeType === 3) { var s = c.textContent; for (i = 0; i < s.length; i++) nodes.push({ n: c, i: i, ch: s[i] }); }
+      else walk(c); }); })(h);
+    var texts = new Map();
+    nodes.forEach(function (o) { if (!texts.has(o.n)) texts.set(o.n, o.n.textContent.split('')); });
+    var start = performance.now() + 250, dur = 1500;
+    (function decode(now) {
+      var k = Math.min(1, Math.max(0, (now - start) / dur)), done = k >= 1;
+      nodes.forEach(function (o, idx) {
+        var arr = texts.get(o.n), thr = idx / nodes.length;
+        arr[o.i] = (o.ch === ' ' || k > thr + 0.12) ? o.ch : (k < 0 ? ' ' : glyphs[(Math.random() * glyphs.length) | 0]);
+      });
+      texts.forEach(function (arr, node) { node.textContent = arr.join(''); });
+      if (!done) requestAnimationFrame(decode);
+    })(performance.now());
+  }
+
+  /* cue stack: GO walks down the list */
+  var cues = Array.prototype.slice.call($('cues').children), ci = -1;
+  function go() {
+    cues.forEach(function (li) { li.classList.remove('go'); li.lastElementChild.textContent = 'STBY'; });
+    ci = (ci + 1) % cues.length;
+    cues[ci].classList.add('go'); cues[ci].lastElementChild.textContent = 'GO';
+  }
+  go(); if (!reduce) setInterval(go, 2600);
+
+  /* decorative show log */
+  var lines = [
+    ['SYS', 'house lights', 'FADE 0%'],
+    ['LX', 'looks recalled', 'OK'],
+    ['AUD', 'main PA', 'TUNED'],
+    ['VID', 'LED wall', 'LOCKED'],
+    ['COM', 'crew channel', 'OPEN'],
+    ['SYS', 'run sheet', 'LOADED'],
+    ['LX', 'follow spot 1', 'READY'],
+    ['AUD', 'wireless mics', 'ARMED'],
+    ['VID', 'playback', 'CUED'],
+    ['SYS', 'stand by', 'GO']
+  ], li = 0, log = $('log');
+  function addLog() {
+    var l = lines[li++ % lines.length], d = document.createElement('div'), n = new Date();
+    d.innerHTML = '[' + pad(n.getMinutes()) + ':' + pad(n.getSeconds()) + '] ' + l[0] + ' // ' + l[1] + ' <span class="ok">' + l[2] + '</span>';
+    log.appendChild(d); while (log.children.length > 6) log.removeChild(log.firstChild);
+  }
+  addLog(); addLog(); if (!reduce) setInterval(addLog, 1400);
+
+  /* audio-style meters */
+  var bars = $('bars'), bs = [];
+  for (var b = 0; b < 16; b++) { var el = document.createElement('i'); bars.appendChild(el); bs.push(el); }
+  if (!reduce) {
+    var ph = 0;
+    setInterval(function () { ph += 0.35; bs.forEach(function (el, k) {
+      var lvl = 0.28 + 0.5 * Math.abs(Math.sin(ph + k * 0.55)) * (0.6 + 0.4 * Math.random()) + (Math.random() < 0.04 ? 0.2 : 0);
+      el.style.transform = 'scaleY(' + Math.min(1, lvl).toFixed(2) + ')'; }); }, 110);
+  } else { bs.forEach(function (el, k) { el.style.transform = 'scaleY(' + (0.3 + 0.04 * (k % 6)) + ')'; }); }
+
+  /* crosshair readout + subtle parallax */
+  var xh = $('xh'), hl = $('xh-h'), vl = $('xh-v'), lab = $('xh-l'), vid = v;
+  if (!reduce && matchMedia('(hover: hover)').matches) {
+    addEventListener('pointermove', function (e) {
+      xh.classList.add('on');
+      hl.style.top = e.clientY + 'px'; vl.style.left = e.clientX + 'px';
+      lab.style.left = Math.min(innerWidth - 150, e.clientX + 12) + 'px'; lab.style.top = Math.min(innerHeight - 30, e.clientY + 12) + 'px';
+      lab.textContent = 'X ' + pad(e.clientX, 4) + '  Y ' + pad(e.clientY, 4);
+      var dx = (e.clientX / innerWidth - 0.5) * -14, dy = (e.clientY / innerHeight - 0.5) * -10;
+      vid.style.transform = 'scale(1.04) translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+    });
+    document.addEventListener('pointerleave', function () { xh.classList.remove('on'); });
+  }
+})();
+</script>
+</body>
+</html>
